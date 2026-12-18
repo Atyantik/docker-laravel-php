@@ -50,7 +50,7 @@ RUN set -eu; \
         gmp; \
     # OPcache is part of PHP itself from 8.5.
     if php -r 'exit(PHP_VERSION_ID < 80500 ? 0 : 1);'; then docker-php-ext-install opcache; fi; \
-    bash /usr/local/src/laravel-php/install-extras.sh; \
+    bash /usr/local/src/laravel-php/install-extras.sh extensions tools; \
     apt-get remove --purge -y $PHPIZE_DEPS; \
     apt-get autoremove -y; \
     apt-get clean; \

@@ -5,13 +5,25 @@
     "sha256": "564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de"
   },
   "mongodb_tools": {
-    "amd64": {
-      "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.20.1.tgz",
-      "sha256": "8f25dcd1d769560fae1b5e724dc0c5eba54f2410dd293a9bab62be055507e521"
+    "bookworm": {
+      "amd64": {
+        "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.20.1.tgz",
+        "sha256": "8f25dcd1d769560fae1b5e724dc0c5eba54f2410dd293a9bab62be055507e521"
+      },
+      "arm64": {
+        "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-arm64-100.20.1.tgz",
+        "sha256": "02e492384155af7d0623148668bc9eaf228529c32555e33d450b3ec18c8dcdd0"
+      }
     },
-    "arm64": {
-      "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-arm64-100.20.1.tgz",
-      "sha256": "02e492384155af7d0623148668bc9eaf228529c32555e33d450b3ec18c8dcdd0"
+    "trixie": {
+      "amd64": {
+        "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian13-x86_64-100.20.1.tgz",
+        "sha256": "5a74b5bebfe1421f338a25ecd80f8e6173f6d47241ea243564b0a1c9f2278b3b"
+      },
+      "arm64": {
+        "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-arm64-100.20.1.tgz",
+        "sha256": "7644e12e351bceea542921e60769e3ed658fc770dc09eed07bc5cc2a1ca2ca41"
+      }
     }
   },
   "extensions": {
@@ -43,30 +55,35 @@
   "versions": {
     "8.2": {
       "php": "8.2.37",
+      "debian": "bookworm",
       "dockerfile": "Dockerfile.8.2",
       "extensions": ["mongodb", "redis"],
       "aliases": ["8.2-bookworm", "8.2-bullseye"]
     },
     "8.3": {
       "php": "8.3.38",
+      "debian": "bookworm",
       "dockerfile": "Dockerfile",
       "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
       "aliases": ["8.3-bookworm", "8.3-bullseye"]
     },
     "8.4": {
       "php": "8.4.29",
+      "debian": "bookworm",
       "dockerfile": "Dockerfile",
       "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
       "aliases": ["8.4-bookworm", "8.4-bullseye"]
     },
     "8.5": {
       "php": "8.5.14",
+      "debian": "bookworm",
       "dockerfile": "Dockerfile",
       "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
       "aliases": ["8.5-bookworm", "latest"]
     },
     "8.6": {
       "php": "8.6.1",
+      "debian": "bookworm",
       "dockerfile": "Dockerfile",
       "preview": true,
       "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
@@ -93,6 +110,24 @@
         }
       },
       "aliases": ["8.6-preview"]
+    },
+    "8.3-trixie": {
+      "php": "8.3.38",
+      "debian": "trixie",
+      "dockerfile": "Dockerfile.trixie",
+      "aliases": ["8.3-trixie"]
+    },
+    "8.4-trixie": {
+      "php": "8.4.29",
+      "debian": "trixie",
+      "dockerfile": "Dockerfile.trixie",
+      "aliases": ["8.4-trixie"]
+    },
+    "8.5-trixie": {
+      "php": "8.5.14",
+      "debian": "trixie",
+      "dockerfile": "Dockerfile.trixie",
+      "aliases": ["8.5-trixie"]
     }
   }
 }

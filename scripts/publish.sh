@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Push images that scripts/build.sh already built and tested on this machine.
-# Usage: scripts/publish.sh <minor> [<minor> ...]      Needs "docker login" first.
+# Usage: scripts/publish.sh <build> [<build> ...]      Needs "docker login" first.
 #
 # For each version, in the order given:
-#   1. saves the digests of the current tags to release-log/<patch>.txt, for rollback
+#   1. saves the digests of the current tags to release-log/<patch>-<debian>.txt, for rollback
 #   2. pushes <alias>-amd64 and <alias>-arm64 for each alias in versions.json (not for "latest")
-#   3. joins both into the aliases and the <patch>-bookworm tag
+#   3. joins both into the aliases and the <patch>-<debian> tag
 #   4. reads the tags back from Docker Hub
-# An existing <patch>-bookworm tag is never replaced. Previews get no <patch>-bookworm tag.
+# An existing <patch>-<debian> tag is never replaced. Previews get no <patch>-<debian> tag.
 set -euo pipefail
-[ $# -gt 0 ] || { echo "usage: $0 <minor> [<minor> ...]" >&2; exit 1; }
+[ $# -gt 0 ] || { echo "usage: $0 <build> [<build> ...]" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 REPO=$(jq -er .repository versions.json)
 mkdir -p release-log
@@ -32,18 +32,19 @@ arches() { # <tag> -> "amd64 arm64"
 }
 
 # Check that every image is here before pushing anything.
-for MINOR in "$@"; do
-  PHP=$(jq -er --arg m "$MINOR" '.versions[$m].php' versions.json)
+for BUILD in "$@"; do
+  PHP=$(jq -er --arg b "$BUILD" '.versions[$b].php' versions.json)
   for ARCH in amd64 arm64; do
-    got=$(docker image inspect "laravel-php-build:$MINOR-$ARCH" --format '{{.Architecture}} {{json .Config.Env}}')
-    [[ "$got" == "$ARCH "*"\"PHP_VERSION=$PHP\""* ]] || { echo "laravel-php-build:$MINOR-$ARCH is not PHP $PHP for $ARCH" >&2; exit 1; }
+    got=$(docker image inspect "laravel-php-build:$BUILD-$ARCH" --format '{{.Architecture}} {{json .Config.Env}}')
+    [[ "$got" == "$ARCH "*"\"PHP_VERSION=$PHP\""* ]] || { echo "laravel-php-build:$BUILD-$ARCH is not PHP $PHP for $ARCH" >&2; exit 1; }
   done
 done
 
-for MINOR in "$@"; do
-  PHP=$(jq -er --arg m "$MINOR" '.versions[$m].php' versions.json)
-  PREVIEW=$(jq -r --arg m "$MINOR" '.versions[$m].preview // false' versions.json)
-  LOG=release-log/$PHP.txt
+for BUILD in "$@"; do
+  PHP=$(jq -er --arg b "$BUILD" '.versions[$b].php' versions.json)
+  DEBIAN=$(jq -er --arg b "$BUILD" '.versions[$b].debian' versions.json)
+  PREVIEW=$(jq -r --arg b "$BUILD" '.versions[$b].preview // false' versions.json)
+  LOG=release-log/$PHP-$DEBIAN.txt
   log() { echo "[$(date -u +%FT%TZ)] $*" | tee -a "$LOG"; }
   log "publish $REPO $PHP from $(git rev-parse --short HEAD)"
 
@@ -55,15 +56,15 @@ for MINOR in "$@"; do
     TAGS+=("$alias")
     [ "$alias" != latest ] || continue
     for ARCH in amd64 arm64; do
-      docker tag "laravel-php-build:$MINOR-$ARCH" "$REPO:$alias-$ARCH"
+      docker tag "laravel-php-build:$BUILD-$ARCH" "$REPO:$alias-$ARCH"
       docker push -q "$REPO:$alias-$ARCH"
     done
     [ ${#SOURCES[@]} -gt 0 ] || SOURCES=("$REPO:$alias-amd64" "$REPO:$alias-arm64")
-  done < <(jq -r --arg m "$MINOR" '.versions[$m].aliases[]' versions.json)
+  done < <(jq -r --arg b "$BUILD" '.versions[$b].aliases[]' versions.json)
 
   if [ "$PREVIEW" = false ]; then
-    old=$(digest "$PHP-bookworm")
-    if [ "$old" = none ]; then TAGS+=("$PHP-bookworm"); else log "$PHP-bookworm already exists ($old), not replaced"; fi
+    old=$(digest "$PHP-$DEBIAN")
+    if [ "$old" = none ]; then TAGS+=("$PHP-$DEBIAN"); else log "$PHP-$DEBIAN already exists ($old), not replaced"; fi
   fi
 
   ARGS=()

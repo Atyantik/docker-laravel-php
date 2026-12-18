@@ -1,0 +1,3 @@
+[2026-12-18T07:33:36Z] publish atyantik/laravel-php 8.6.1 from 911968e
+[2026-12-18T07:33:37Z] previous 8.6-preview: none
+[2026-12-18T07:34:27Z] published 8.6-preview: amd64 arm64 sha256:d5949ba85fb53649ef6625d3165f09e54fb774f7c6b29e31f7a2555a898a34cc

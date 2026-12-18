@@ -2,7 +2,7 @@
 
 [![Docker Hub](https://img.shields.io/badge/Docker-Hub-blue)](https://hub.docker.com/repository/docker/atyantik/laravel-php)
 
-This repository provides **custom PHP 8.2 to 8.5 Docker images** based on Debian 12 (Bookworm), optimized for running Laravel applications. It includes pre-installed PHP extensions, tools, and multi-architecture support for **AMD64** and **ARM64**. 🚀
+This repository provides **custom PHP 8.2 to 8.5 Docker images** based on Debian 12 (Bookworm) and Debian 13 (Trixie), optimized for running Laravel applications. It includes pre-installed PHP extensions, tools, and multi-architecture support for **AMD64** and **ARM64**. 🚀
 
 ---
 
@@ -90,14 +90,18 @@ FROM atyantik/laravel-php:8.4-bookworm
 
 | PHP | Tags |
 |---|---|
-| 8.5 | `8.5-bookworm`, `latest` |
-| 8.4 | `8.4-bookworm`, `8.4-bullseye` |
-| 8.3 | `8.3-bookworm`, `8.3-bullseye` |
+| 8.5 | `8.5-trixie`, `8.5-bookworm`, `latest` |
+| 8.4 | `8.4-trixie`, `8.4-bookworm`, `8.4-bullseye` |
+| 8.3 | `8.3-trixie`, `8.3-bookworm`, `8.3-bullseye` |
 | 8.2 | `8.2-bookworm`, `8.2-bullseye`. PHP support ends on 31 December 2026, so please upgrade. |
 | 8.6 | `8.6-preview`, not for production |
 
+- The `-trixie` images use Debian 13 and leave out compilers and development packages, so they have fewer known vulnerabilities. They use ImageMagick 7. To add an extension, run `docker-php-ext-install` as usual after installing the libraries it needs.
+- The other images use Debian 12.
+- Images are rebuilt every week with Debian fixes.
 - Each release also gets a tag that never changes, such as `8.4.29-bookworm`.
 - The `-bullseye` tags are old names for the same Debian 12 images.
+- **Unsupported tags:** `8.1`, `8.2` (without `-bookworm`), their `-amd64` and `-arm64` versions, and all 7.x tags date from 2020 to 2023 and get no security fixes. They stay available only so old builds keep working. Do not use them for anything new.
 - After a PHP security release, rebuild with `docker build --pull` and redeploy.
 
 ---
@@ -206,10 +210,12 @@ Key differences from development:
       - `compose.staging.yml` (for staging)
       - `docker/` directory with all its contents
 
+   For staging, also copy `.dockerignore` and `.env.staging.example`. Copy the second one to `.env` and fill in every empty value. The containers refuse to start without passwords. PHP and the queue worker run as `www-data` and can write only to `storage` and `bootstrap/cache`.
+
    2. Update your Laravel configuration files:
       - In `bootstrap/app.php`, ensure allowing trustedProxies
       - In `vite.config.js`, update the server.hmr
-      - In your project's `.env` file, add these variables:
+      - For local development, add these variables to your project's `.env` file:
 ```env
 DB_CONNECTION=mysql
 DB_HOST=db

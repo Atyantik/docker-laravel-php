@@ -1,5 +1,6 @@
 # Laravel Staging Environment
-# This docker-compose configuration sets up a staging stack for Laravel applications
+# This docker-compose configuration sets up a staging stack for Laravel applications.
+# It refuses to start until .env has every password. See .env.staging.example.
 
 services:
   #Database Service - PostgreSQL for persistent data storage
@@ -15,7 +16,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-laravel}
       POSTGRES_USER: ${DB_USERNAME:-laravel}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-laravel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     labels:
       org.opencontainers.image.title: "postgres"
       org.opencontainers.image.environment: "staging"
@@ -36,8 +37,8 @@ services:
     command: ["php-fpm"]
     networks:
       - staging_laravel_network
-    volumes:
-      - staging_laravel_public:/var/www/app/public
+    security_opt:
+      - no-new-privileges:true
     labels:
       org.opencontainers.image.title: "laravel"
       org.opencontainers.image.environment: "staging"
@@ -54,9 +55,8 @@ services:
     container_name: staging_laravel_redis
     restart: always
     tty: true
-    environment:
-      ALLOW_EMPTY_PASSWORD: "no"
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-""}
+    # The official image has no password setting, so pass it to the server.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}"]
     expose:
       - "6379"
     volumes:
@@ -75,9 +75,8 @@ services:
     container_name: staging_laravel_supervisor
     restart: always
     tty: true
-    volumes:
-      - staging_laravel_public:/var/www/app/public
-      - ../staging-data/storage:/var/www/storage:rw
+    security_opt:
+      - no-new-privileges:true
     labels:
       org.opencontainers.image.title: "supervisor"
       org.opencontainers.image.environment: "staging"
@@ -103,8 +102,8 @@ services:
       - "3002:80"
     #            - "443:443"
     volumes:
-      - staging_laravel_public:/var/www/app/public
-      - /etc/nginx/ssl:/etc/nginx/ssl
+      - staging_laravel_public:/var/www/app/public:ro
+      - /etc/nginx/ssl:/etc/nginx/ssl:ro
     labels:
       org.opencontainers.image.title: "nginx"
       org.opencontainers.image.environment: "staging"
@@ -141,8 +140,8 @@ services:
     container_name: staging_laravel_s3
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in .env}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in .env}
     volumes:
       - ../staging-data/minio:/data
     command: server /data --console-address ":9001"
@@ -151,14 +150,17 @@ services:
       org.opencontainers.image.environment: "staging"
     networks:
       - staging_laravel_network
+  # Copies the public folder, with the built assets, from the app image to nginx. Runs once.
   bootstrapper:
-    image: busybox
+    build:
+      context: .
+      dockerfile: ./docker/staging/php/Dockerfile
     container_name: staging_laravel_bootstrapper
+    user: root
     volumes:
-      - ./public:/from
       - staging_laravel_public:/to
-    command: sh -c "cp -r /from/* /to"
     entrypoint: ["/bin/sh", "-c"]
+    command: ["cp -r /var/www/app/public/. /to/"]
     restart: "no"
     labels:
       org.opencontainers.image.title: "bootstrapper"

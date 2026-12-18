@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Build and test one image. Nothing is pushed.
-# Usage: scripts/build.sh <minor> <amd64|arm64>
+# Build, test and scan one image. Nothing is pushed.
+# Usage: scripts/build.sh <build> <amd64|arm64>     <build> is a key in versions.json, such as 8.4 or 8.4-trixie
 set -euo pipefail
-MINOR=${1:?minor, e.g. 8.4}
+BUILD=${1:?build, e.g. 8.4 or 8.4-trixie}
 ARCH=${2:?amd64 or arm64}
 cd "$(dirname "$0")/.."
-PHP=$(jq -er --arg m "$MINOR" '.versions[$m].php' versions.json)
-FILE=$(jq -er --arg m "$MINOR" '.versions[$m].dockerfile' versions.json)
-IMAGE=laravel-php-build:$MINOR-$ARCH
+PHP=$(jq -er --arg b "$BUILD" '.versions[$b].php' versions.json)
+FILE=$(jq -er --arg b "$BUILD" '.versions[$b].dockerfile' versions.json)
+IMAGE=laravel-php-build:$BUILD-$ARCH
 
 docker buildx build --platform "linux/$ARCH" --pull --load --provenance=false \
   --build-arg "PHP_VERSION=$PHP" -f "$FILE" -t "$IMAGE" .
-scripts/test-image.sh "$IMAGE" "$MINOR" "$ARCH"
+scripts/test-image.sh "$IMAGE" "$BUILD" "$ARCH"
+scripts/scan-image.sh "$IMAGE"
