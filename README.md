@@ -1,3 +1,5 @@
+> **This branch is no longer used.** All images are now built from the [master branch](https://github.com/Atyantik/docker-laravel-php). See its [README](https://github.com/Atyantik/docker-laravel-php#readme) for the current tags. Do not build or push images from here.
+
 ### Create AMD and ARM builds with buildx
 ```
 docker buildx build --platform="linux/amd64" -t atyantik/laravel-php:8.2-bullseye-amd64 .
