@@ -165,7 +165,7 @@ A complete development environment with:
 - Mailpit for email testing
 - pgAdmin for database management
 - Memcached for caching
-- MinIO for S3-compatible storage
+- SeaweedFS for S3-compatible storage
 - Supervisor for queue workers
 - Nginx web server
 - Vite support for frontend development
@@ -238,8 +238,8 @@ MAIL_PASSWORD=null
 MAIL_FROM_ADDRESS="hello@example.com"
 MAIL_FROM_NAME="${APP_NAME}"
 
-AWS_ACCESS_KEY_ID=minioadmin
-AWS_SECRET_ACCESS_KEY=minioadmin
+AWS_ACCESS_KEY_ID=laravel
+AWS_SECRET_ACCESS_KEY=local-secret
 AWS_DEFAULT_REGION=us-east-1
 AWS_BUCKET=laravel-bucket
 AWS_USE_PATH_STYLE_ENDPOINT=true
@@ -261,6 +261,14 @@ COMPOSE_BAKE=true
       # Staging
       docker compose -f compose.staging.yml up -d
       ```
+
+### File Storage
+
+Both Laravel examples use [SeaweedFS](https://github.com/seaweedfs/seaweedfs) for S3 compatible storage, because the MinIO image was removed from Docker Hub. The bucket named in `AWS_BUCKET` is created at the first start.
+
+- **Moving from MinIO:** SeaweedFS cannot read MinIO data folders. Copy your files from the old server to the new one with an S3 tool such as `rclone` before you switch. The new data goes to a separate `seaweedfs` folder, so the old one is not touched.
+- **First upload:** the first upload after a start can take several seconds.
+- **Local admin page:** http://localhost:5053, user `admin`, with `AWS_SECRET_ACCESS_KEY` as the password.
 
 ### Best Practices
 
