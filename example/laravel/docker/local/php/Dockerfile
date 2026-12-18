@@ -1,4 +1,4 @@
-FROM atyantik/laravel-php:8.4-bullseye
+FROM atyantik/laravel-php:8.4-bookworm
 
 # Set working directory
 WORKDIR /var/www/app
@@ -9,7 +9,7 @@ RUN mkdir /.config/ && chmod -R 777 /.config
 
 RUN sed -i -e 's/ = www-data/ = root/g' /usr/local/etc/php-fpm.d/www.conf
 
-RUN apt-get update -y && apt-get install -y netcat wget
+RUN apt-get update -y && apt-get install -y netcat-openbsd wget
 
 RUN set -uex; \
     apt-get update; \

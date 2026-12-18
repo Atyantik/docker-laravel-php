@@ -2,7 +2,7 @@
 
 [![Docker Hub](https://img.shields.io/badge/Docker-Hub-blue)](https://hub.docker.com/repository/docker/atyantik/laravel-php)
 
-This repository provides a **custom PHP 8.4 Docker image** based on the Bullseye distribution, optimized for running Laravel applications. It includes pre-installed PHP extensions, tools, and multi-architecture support for **AMD64** and **ARM64**. 🚀
+This repository provides **custom PHP 8.2 to 8.5 Docker images** based on Debian 12 (Bookworm), optimized for running Laravel applications. It includes pre-installed PHP extensions, tools, and multi-architecture support for **AMD64** and **ARM64**. 🚀
 
 ---
 
@@ -10,16 +10,16 @@ This repository provides a **custom PHP 8.4 Docker image** based on the Bullseye
 
 This Dockerfile is tailored for **Laravel** applications and includes the following features:
 
-1. **PHP 8.4** with FPM (FastCGI Process Manager).
+1. **PHP 8.2, 8.3, 8.4 or 8.5** with FPM (FastCGI Process Manager). An `8.6-preview` image is for testing only.
 2. ✅ **Pre-installed PHP Extensions**:
    - Essential extensions required by most Laravel applications.
    - See the [Extension Table](#php-extensions) below for a full list. 🧩
 3. ✅ **Pre-installed Tools**:
    - **Composer** (globally available for dependency management).
-   - **MongoDB Tools** (e.g., `mongodump`) for database backups and operations.
+   - **MongoDB Database Tools** (e.g., `mongodump`) for database backups. The `mongod` server and `mongo` shell are not included.
 4. ✅ **Xdebug**:
    - Included but disabled by default for production readiness.
-   - XDebug 3.4.0beta1 is used for compatibility with php 8.4
+   - Not in the 8.2 image.
 5. ✅ **Multi-Architecture Builds**:
    - Supports both AMD64 (x86_64) and ARM64 (aarch64) architectures.
 
@@ -27,7 +27,7 @@ This Dockerfile is tailored for **Laravel** applications and includes the follow
 
 ## 🧩 PHP Extensions
 
-Here's a detailed list of pre-installed PHP extensions:
+Here's a detailed list of pre-installed PHP extensions. The 8.2 image has no soap, memcached, gmp, imagick, apcu or Xdebug.
 
 | Extension            | Description                                           | Status |
 |----------------------|-------------------------------------------------------|--------|
@@ -65,14 +65,14 @@ Here's a detailed list of pre-installed PHP extensions:
 This Docker image is available on [Docker Hub](https://hub.docker.com/repository/docker/atyantik/laravel-php). You can pull it directly or use it as a base image in your own Dockerfile:
 
 ```dockerfile
-FROM atyantik/laravel-php:8.4-bullseye
+FROM atyantik/laravel-php:8.4-bookworm
 ```
 
 ### Example: Running a Laravel Application
 
 1. Build your Laravel application image using this base image:
    ```dockerfile
-   FROM atyantik/laravel-php:8.4-bullseye
+   FROM atyantik/laravel-php:8.4-bookworm
 
    COPY . /var/www/html
    WORKDIR /var/www/html
@@ -86,42 +86,33 @@ FROM atyantik/laravel-php:8.4-bullseye
 
 ---
 
-## 🛠 Compilation Steps
+## 🏷 Tags
 
-Follow these steps to build the image yourself:
+| PHP | Tags |
+|---|---|
+| 8.5 | `8.5-bookworm`, `latest` |
+| 8.4 | `8.4-bookworm`, `8.4-bullseye` |
+| 8.3 | `8.3-bookworm`, `8.3-bullseye` |
+| 8.2 | `8.2-bookworm`, `8.2-bullseye`. PHP support ends on 31 December 2026, so please upgrade. |
+| 8.6 | `8.6-preview`, not for production |
 
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/atyantik/laravel-php-docker.git
-   cd laravel-php-docker
-   ```
+- Each release also gets a tag that never changes, such as `8.4.29-bookworm`.
+- The `-bullseye` tags are old names for the same Debian 12 images.
+- After a PHP security release, rebuild with `docker build --pull` and redeploy.
 
-2. **Enable Buildx for Multi-Architecture Builds**:
-   - If Buildx is not set up, enable it by following [Docker's Buildx Guide](https://docs.docker.com/buildx/working-with-buildx/).
+---
 
-3. **Build AMD64 Image**:
-   ```bash
-   docker buildx build --platform="linux/amd64" -t atyantik/laravel-php:8.4-bullseye-amd64 .
-   ```
+## 🛠 Build It Yourself
 
-4. **Build ARM64 Image**:
-   ```bash
-   docker buildx build --platform="linux/arm64" -t atyantik/laravel-php:8.4-bullseye-arm64 .
-   ```
+You need Docker with Buildx, and `jq`.
 
-5. **Push Images to Docker Hub**:
-   ```bash
-   docker push atyantik/laravel-php:8.4-bullseye-amd64
-   docker push atyantik/laravel-php:8.4-bullseye-arm64
-   ```
+```bash
+git clone https://github.com/Atyantik/docker-laravel-php.git
+cd docker-laravel-php
+scripts/build.sh 8.4 arm64   # or amd64
+```
 
-6. **Create and Push a Manifest for Multi-Architecture**:
-   ```bash
-   docker manifest create atyantik/laravel-php:8.4-bullseye \
-     atyantik/laravel-php:8.4-bullseye-amd64 \
-     atyantik/laravel-php:8.4-bullseye-arm64
-   docker manifest push atyantik/laravel-php:8.4-bullseye
-   ```
+This builds and tests `laravel-php-build:8.4-arm64` without pushing it. Versions are set in `versions.json`. The release steps are in [SECURITY-UPDATES.md](SECURITY-UPDATES.md).
 
 💻 Visit us at: [atyantik.com](https://atyantik.com)
 
@@ -136,7 +127,7 @@ Located in `example/general/`, this is a simple setup for any PHP application:
 ```yaml
 services:
   app:
-    image: atyantik/laravel-php:8.4-bullseye
+    image: atyantik/laravel-php:8.4-bookworm
     volumes:
       - ./public:/var/www/html
       - ./php/php.ini:/usr/local/etc/php/php.ini

@@ -1,0 +1,51 @@
+# PHP 8.2 only. It has fewer extensions than the newer images and keeps the compiler.
+# Use scripts/build.sh, which passes PHP_VERSION from versions.json.
+ARG PHP_VERSION
+FROM php:${PHP_VERSION}-fpm-bookworm
+
+COPY versions.json docker/install-extras.sh /usr/local/src/laravel-php/
+
+RUN set -eu; \
+    apt-get update; \
+    apt-get upgrade -y; \
+    apt-get install -y \
+        $PHPIZE_DEPS \
+        cmake libfreetype6-dev libfontconfig1-dev xclip \
+        libpng-dev \
+        libjpeg-dev \
+        libc-dev \
+        jpegoptim optipng pngquant gifsicle \
+        unzip \
+        curl \
+        libzip-dev \
+        libpq-dev \
+        pkg-config \
+        libssl-dev \
+        libmcrypt-dev \
+        zlib1g zlib1g-dev \
+        libxml2-dev \
+        libonig-dev \
+        graphviz; \
+    docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/; \
+    docker-php-ext-install \
+        gd \
+        pcntl \
+        pdo_mysql \
+        pdo_pgsql \
+        mbstring \
+        mysqli \
+        exif \
+        zip \
+        intl \
+        ftp \
+        opcache; \
+    bash /usr/local/src/laravel-php/install-extras.sh; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /tmp/*
+
+# Let any user run Composer
+RUN mkdir -p /.composer/ && chmod -R 777 /.composer/
+
+EXPOSE 9000
+
+CMD ["php-fpm"]

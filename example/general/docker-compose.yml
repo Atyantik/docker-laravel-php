@@ -1,6 +1,6 @@
 services:
   app:
-    image: atyantik/laravel-php:8.4-bullseye
+    image: atyantik/laravel-php:8.4-bookworm
     container_name: php_app
     volumes:
       - ./public:/var/www/html

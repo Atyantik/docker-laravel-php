@@ -1,7 +1,12 @@
-FROM php:8.4-fpm-bullseye
+# PHP 8.3 and newer. Use scripts/build.sh, which passes PHP_VERSION from versions.json.
+ARG PHP_VERSION
+FROM php:${PHP_VERSION}-fpm-bookworm
 
-# Install necessary libraries and PHP extensions
-RUN apt-get update && apt-get upgrade -y && \
+COPY versions.json docker/install-extras.sh /usr/local/src/laravel-php/
+
+RUN set -eu; \
+    apt-get update; \
+    apt-get upgrade -y; \
     apt-get install -y --no-install-recommends \
         $PHPIZE_DEPS \
         cmake \
@@ -28,8 +33,8 @@ RUN apt-get update && apt-get upgrade -y && \
         postgresql-client \
         graphviz \
         libmagickwand-dev \
-        imagemagick && \
-    docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ && \
+        imagemagick; \
+    docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/; \
     docker-php-ext-install \
         gd \
         pcntl \
@@ -42,31 +47,18 @@ RUN apt-get update && apt-get upgrade -y && \
         zip \
         intl \
         soap \
-        gmp \
-        opcache && \
-    pecl install mongodb && docker-php-ext-enable mongodb && \
-    pecl install memcached && docker-php-ext-enable memcached && \
-    pecl install redis && docker-php-ext-enable redis && \
-    pecl install apcu && docker-php-ext-enable apcu && \
-    pecl install imagick && docker-php-ext-enable imagick && \
-    pecl install xdebug-3.4.0beta1 && docker-php-ext-enable xdebug && \
-    echo "xdebug.mode=off" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && \
-    curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && \
-    /usr/local/bin/composer config --global repo.packagist composer https://packagist.org && \
-    cd /tmp && \
-    curl https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-4.1.6.tgz > mongodb.tar.gz && \
-    mkdir -p /etc/mongodb && tar xvzf mongodb.tar.gz -C /etc/mongodb --strip-components 1 && \
-    rm -rf /tmp/mongodb.tar.gz /tmp/* && \
-    apt-get remove --purge -y $PHPIZE_DEPS && \
-    apt-get autoremove -y && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+        gmp; \
+    # OPcache is part of PHP itself from 8.5.
+    if php -r 'exit(PHP_VERSION_ID < 80500 ? 0 : 1);'; then docker-php-ext-install opcache; fi; \
+    bash /usr/local/src/laravel-php/install-extras.sh; \
+    apt-get remove --purge -y $PHPIZE_DEPS; \
+    apt-get autoremove -y; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /tmp/*
 
-# Set permissions for Composer
+# Let any user run Composer
 RUN mkdir -p /.composer/ && chmod -R 777 /.composer/
 
-# Expose PHP-FPM port
 EXPOSE 9000
 
-# Start PHP-FPM
 CMD ["php-fpm"]
