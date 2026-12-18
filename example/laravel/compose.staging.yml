@@ -135,21 +135,46 @@ services:
       org.opencontainers.image.environment: "staging"
     networks:
       - staging_laravel_network
+  # SeaweedFS Service - S3 compatible file storage.
+  # Only the S3 port, which needs the keys, is open to the other containers. The internal
+  # SeaweedFS ports have no password, so they stay on 127.0.0.1 inside this container.
   s3:
-    image: minio/minio:latest
+    image: chrislusf/seaweedfs:4.58
     container_name: staging_laravel_s3
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in .env}
-      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in .env}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in .env}
     volumes:
-      - ../staging-data/minio:/data
-    command: server /data --console-address ":9001"
+      - ../staging-data/seaweedfs:/data
+    command: ["server", "-dir=/data", "-ip=127.0.0.1", "-ip.bind=127.0.0.1", "-volume.max=0", "-s3", "-s3.port=9000", "-s3.ip.bind=0.0.0.0", "-s3.port.iceberg=0"]
     labels:
-      org.opencontainers.image.title: "minio"
+      org.opencontainers.image.title: "seaweedfs"
       org.opencontainers.image.environment: "staging"
     networks:
       - staging_laravel_network
+
+  # Creates the bucket if it does not exist. Runs once, inside the network of the s3 container.
+  s3-bucket:
+    image: chrislusf/seaweedfs:4.58
+    container_name: staging_laravel_s3_bucket
+    network_mode: "service:s3"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 60); do
+          echo "s3.bucket.create -name $$BUCKET" | weed shell -master=127.0.0.1:9333 -filer=127.0.0.1:8888 >/dev/null 2>&1
+          echo "s3.bucket.list" | weed shell -master=127.0.0.1:9333 -filer=127.0.0.1:8888 2>/dev/null | grep -qw -- "$$BUCKET" && exit 0
+          sleep 2
+        done
+        echo "could not create $$BUCKET" >&2
+        exit 1
+    environment:
+      BUCKET: ${AWS_BUCKET:-laravel-bucket}
+    restart: "no"
+    depends_on:
+      - s3
+
   # Copies the public folder, with the built assets, from the app image to nginx. Runs once.
   bootstrapper:
     build:

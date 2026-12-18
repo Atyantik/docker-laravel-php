@@ -182,22 +182,23 @@ services:
             org.opencontainers.image.environment: "dev"
         networks:
             - laravel_network
-    # MinIO Service - Object storage server compatible with Amazon S3
+    # SeaweedFS Service - S3 compatible file storage. It creates the AWS_BUCKET bucket at start.
     s3:
-        image: minio/minio:latest
+        image: chrislusf/seaweedfs:4.58
         container_name: laravel_s3
         restart: unless-stopped
         ports:
-            - "5052:9000"     # MinIO API
-            - "5053:5053"     # MinIO Console
+            - "127.0.0.1:5052:9000"     # S3 API
+            - "127.0.0.1:5053:12535"    # Admin page. User "admin", password AWS_SECRET_ACCESS_KEY
         environment:
-            MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-minioadmin}
-            MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
+            AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-laravel}
+            AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local-secret}
+            S3_BUCKET: ${AWS_BUCKET:-laravel-bucket}
         volumes:
-            - ./dev-data/minio:/data
-        command: server /data --console-address ":5053"
+            - ./dev-data/seaweedfs:/data
+        command: ["mini", "-dir=/data", "-s3.port=9000", "-webdav=false", "-admin.password=${AWS_SECRET_ACCESS_KEY:-local-secret}"]
         labels:
-            org.opencontainers.image.title: "minio"
+            org.opencontainers.image.title: "seaweedfs"
             org.opencontainers.image.environment: "dev"
         networks:
             - laravel_network
