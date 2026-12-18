@@ -1,4 +1,4 @@
-FROM atyantik/laravel-php:8.4-bullseye
+FROM atyantik/laravel-php:8.4-bookworm
 
 # Copy composer.lock and composer.json
 COPY ./composer.lock ./composer.json /var/www/app/
@@ -8,7 +8,7 @@ WORKDIR /var/www/app
 
 RUN mkdir -p /etc/supervisor/conf.d
 
-RUN apt-get update -y && apt-get install netcat wget supervisor -y && rm -rf /tmp/* /var/cache/apk/*
+RUN apt-get update -y && apt-get install netcat-openbsd wget supervisor -y && rm -rf /tmp/* /var/cache/apk/*
 
 # Copy existing application directory contents
 COPY . /var/www/app

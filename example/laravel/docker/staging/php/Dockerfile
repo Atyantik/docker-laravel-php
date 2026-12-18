@@ -1,4 +1,4 @@
-FROM atyantik/laravel-php:8.4-bullseye
+FROM atyantik/laravel-php:8.4-bookworm
 
 # Set working directory
 WORKDIR /var/www/app
@@ -27,7 +27,7 @@ RUN php artisan optimize:clear
 
 RUN php artisan optimize
 
-RUN apt-get update -y && apt-get install -y netcat wget
+RUN apt-get update -y && apt-get install -y netcat-openbsd wget
 
 # Install Node.js 22
 RUN set -uex; \

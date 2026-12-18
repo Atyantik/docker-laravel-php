@@ -1,0 +1,98 @@
+{
+  "repository": "atyantik/laravel-php",
+  "composer": {
+    "version": "2.11.4",
+    "sha256": "564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de"
+  },
+  "mongodb_tools": {
+    "amd64": {
+      "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-x86_64-100.20.1.tgz",
+      "sha256": "8f25dcd1d769560fae1b5e724dc0c5eba54f2410dd293a9bab62be055507e521"
+    },
+    "arm64": {
+      "url": "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-arm64-100.20.1.tgz",
+      "sha256": "02e492384155af7d0623148668bc9eaf228529c32555e33d450b3ec18c8dcdd0"
+    }
+  },
+  "extensions": {
+    "mongodb": {
+      "url": "https://github.com/mongodb/mongo-php-driver/releases/download/2.5.5/mongodb-2.5.5.tgz",
+      "sha256": "0eaf84ff709f73183d80597f31ff02937f6aefde01eb895a0aa19334a290cec0"
+    },
+    "redis": {
+      "url": "https://pecl.php.net/get/redis-6.3.0.tgz",
+      "sha256": "0d5141f634bd1db6c1ddcda053d25ecf2c4fc1c395430d534fd3f8d51dd7f0b5"
+    },
+    "memcached": {
+      "url": "https://pecl.php.net/get/memcached-3.4.0.tgz",
+      "sha256": "c163434eb0da97c8f45c7ad41d979d381f8b81c49402b1b90b063987fb37972e"
+    },
+    "apcu": {
+      "url": "https://pecl.php.net/get/apcu-5.1.28.tgz",
+      "sha256": "ca9c1820810a168786f8048a4c3f8c9e3fd941407ad1553259fb2e30b5f057bf"
+    },
+    "imagick": {
+      "url": "https://pecl.php.net/get/imagick-3.8.1.tgz",
+      "sha256": "3a3587c0a524c17d0dad9673a160b90cd776e836838474e173b549ed864352ee"
+    },
+    "xdebug": {
+      "url": "https://pecl.php.net/get/xdebug-3.5.3.tgz",
+      "sha256": "f073de91bea046106abf4d6071c963ea71e58571df6ce58948ceca89d121cb2d"
+    }
+  },
+  "versions": {
+    "8.2": {
+      "php": "8.2.37",
+      "dockerfile": "Dockerfile.8.2",
+      "extensions": ["mongodb", "redis"],
+      "aliases": ["8.2-bookworm", "8.2-bullseye"]
+    },
+    "8.3": {
+      "php": "8.3.38",
+      "dockerfile": "Dockerfile",
+      "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
+      "aliases": ["8.3-bookworm", "8.3-bullseye"]
+    },
+    "8.4": {
+      "php": "8.4.29",
+      "dockerfile": "Dockerfile",
+      "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
+      "aliases": ["8.4-bookworm", "8.4-bullseye"]
+    },
+    "8.5": {
+      "php": "8.5.14",
+      "dockerfile": "Dockerfile",
+      "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
+      "aliases": ["8.5-bookworm", "latest"]
+    },
+    "8.6": {
+      "php": "8.6.1",
+      "dockerfile": "Dockerfile",
+      "preview": true,
+      "extensions": ["mongodb", "memcached", "redis", "apcu", "imagick", "xdebug"],
+      "extension_overrides": {
+        "redis": {
+          "url": "https://pecl.php.net/get/redis-6.4.0RC3.tgz",
+          "sha256": "c5d77fdc847ace8168e5aa6167257d0c5fd0e4eda12c27477733f1548fd98b92"
+        },
+        "memcached": {
+          "url": "https://github.com/php-memcached-dev/php-memcached/archive/f9c47538335df2040a0c2fc2a838ca65e59084fa.tar.gz",
+          "sha256": "0dae0ab8d8ccd3219b1cdbef42b6059c4779a2cbf9f4672a840037695155b699"
+        },
+        "apcu": {
+          "url": "https://github.com/krakjoe/apcu/archive/5f76aa6322da038885e4eeb2b59f9708a4266206.tar.gz",
+          "sha256": "e822ea0fc52a9b68b7e0a84b3c984ce00ed9c7db6cbd54fc077299e3f0afb370"
+        },
+        "imagick": {
+          "url": "https://github.com/Imagick/imagick/archive/6e058f221ce6e51173608b99da6e47e45b621934.tar.gz",
+          "sha256": "1adf8e5e305e4a4224320323790407d8a64ad7274472dc97189641876b920a3e"
+        },
+        "xdebug": {
+          "url": "https://github.com/xdebug/xdebug/archive/61a5212380bbd6f4f173ac4b869ba43fc8f5168f.tar.gz",
+          "sha256": "8631c07be81319b21ddf1c345d4ffe6340f32566544b63b5b7617f76cc4b760f"
+        }
+      },
+      "aliases": ["8.6-preview"]
+    }
+  }
+}
