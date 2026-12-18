@@ -18,7 +18,7 @@ storage.localhost {
         tls internal
 }
 
-phpmyadmin.localhost {
-    reverse_proxy localhost:8080
-    tls internal
+pgadmin.localhost {
+        reverse_proxy localhost:5051
+        tls internal
 }

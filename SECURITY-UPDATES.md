@@ -23,7 +23,8 @@ When PHP ships a security release, every tag of `atyantik/laravel-php` has to be
 - `scripts/test-image.sh`: checks the PHP version, CPU type, startup warnings, extension list, `php-fpm -t`, a real PHP-FPM request and the bundled tools. The request also checks that the JIT and Xdebug are off.
 - `scripts/scan-image.sh`: scans the image's packages with Trivy. It fails when a critical vulnerability has a fix. It does not cover PHP itself, which is compiled from source.
 - `tests/modules/<minor>.txt`: the expected extension list. Change it only when you mean to add or remove an extension.
-- The old `php8.x-bookworm` branches are no longer used.
+- `README.md` and `DOCKERHUB.md`: the public documentation. `DOCKERHUB.md` is the text of the Docker Hub page. Docker Hub does not read it from here, so paste it there after a change.
+- The old `php8.x` branches are no longer used. All versions are built from master.
 
 ## Release steps
 
@@ -54,8 +55,15 @@ The digests from before each release are in the summary of the workflow run and 
 
 On 18 December 2026 the stable releases of memcached, redis, apcu, imagick and xdebug did not build on PHP 8.6. The preview uses a redis release candidate and fixed development commits of the other four. When stable releases support 8.6, remove `extension_overrides` and `preview` from `versions.json` and change the alias to `8.6-bookworm`. The official 8.6 image is a thread safe (ZTS) build.
 
+## Removing tags
+
+Keep a tag if it was pulled in the last 6 months. The last pull date of every tag is at `https://hub.docker.com/v2/repositories/atyantik/laravel-php/tags?page_size=100`, as `tag_last_pulled`. It does not show who pulled it.
+
+A deleted tag cannot be restored from Docker Hub, so save a copy first, with `skopeo copy --all --preserve-digests`. Then update the removed tags in `README.md` and `DOCKERHUB.md`.
+
 ## History
 
 - **2026-10-21:** 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12, for CVE-2026-109618 and CVE-2026-109619. The images moved to bookworm.
 - **2026-11-19:** 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13, the PHP security release that includes CVE-2026-115560.
 - **2026-12-18:** 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14, the PHP security release of 17 December with 15 CVEs. First release from GitHub Actions. Added `8.6-preview`.
+- **2026-12-18:** Added the Debian 13 (`-trixie`) images. Deleted 11 old tags: `8.1`, `8.2` and their `-amd64` and `-arm64` versions, and all 7.x tags. They dated from 2019 to 2023. Copies were saved first.
