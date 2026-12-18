@@ -1,3 +1,5 @@
+> **This branch is no longer used.** All images are now built from the [master branch](https://github.com/Atyantik/docker-laravel-php). See its [README](https://github.com/Atyantik/docker-laravel-php#readme) for the current tags. Do not build or push images from here.
+
 # Atyantik's Laravel PHP Docker Image 🌟
 
 [![Docker Hub](https://img.shields.io/badge/Docker-Hub-blue)](https://hub.docker.com/repository/docker/atyantik/laravel-php)
