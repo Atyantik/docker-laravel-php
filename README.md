@@ -101,6 +101,7 @@ FROM atyantik/laravel-php:8.4-bookworm
 - Images are rebuilt every week with Debian fixes.
 - Each release also gets a tag that never changes, such as `8.4.29-bookworm`.
 - The `-bullseye` tags are old names for the same Debian 12 images.
+- **Unsupported tags:** `8.1`, `8.2` (without `-bookworm`), their `-amd64` and `-arm64` versions, and all 7.x tags date from 2020 to 2023 and get no security fixes. They stay available only so old builds keep working. Do not use them for anything new.
 - After a PHP security release, rebuild with `docker build --pull` and redeploy.
 
 ---
