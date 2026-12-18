@@ -1,8 +1,10 @@
 name: Build images
 
-# Pull requests build and test every version. Nothing is published.
-# To publish, run this workflow by hand on master. The publish job waits for approval
-# in the "docker-hub" environment, then pushes the same images that were tested.
+# Pull requests build, test and scan every version. Nothing is published.
+# Every Monday all versions except previews are rebuilt, to pick up Debian fixes.
+# To publish by hand, run this workflow on master with "publish" ticked.
+# Every publish waits for approval in the "docker-hub" environment, then pushes the
+# same images that were tested.
 on:
   pull_request:
     paths:
@@ -12,11 +14,13 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - 'versions.json'
+  schedule:
+    - cron: '23 3 * * 1'
   workflow_dispatch:
     inputs:
       versions:
-        description: Versions to build, in publishing order
-        default: 8.2 8.3 8.4 8.5
+        description: Builds from versions.json, in publishing order. Empty means all except previews.
+        default: ''
       publish:
         description: Publish to Docker Hub after approval
         type: boolean
@@ -26,32 +30,46 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.publish }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A new weekly run replaces last week's run if nobody approved it.
+  group: build-${{ github.ref }}-${{ github.event_name }}-${{ inputs.publish }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+env:
+  PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
 
 jobs:
   plan:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
+      versions: ${{ steps.matrix.outputs.versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: shellcheck -e SC2016 release.sh scripts/*.sh docker/*.sh
+      - run: shellcheck -e SC2016,SC1091 release.sh scripts/*.sh docker/*.sh
       - id: matrix
         env:
           VERSIONS: ${{ inputs.versions }}
         run: |
-          matrix=$(jq -ce --arg wanted "$VERSIONS" '
+          # With no versions given, pull requests also build the previews.
+          versions=$(jq -er --arg wanted "$VERSIONS" --arg event "$GITHUB_EVENT_NAME" '
             .versions as $all
             | ($wanted | split(" ") | map(select(. != ""))) as $w
-            | (if $w == [] then ($all | keys) else $w end)
-            | map(. as $m | ($all[$m] // error("unknown version " + $m))
+            | (if $w != [] then $w
+               else [$all | to_entries[] | select($event == "pull_request" or (.value.preview | not)) | .key] end)
+            | map(if $all[.] then . else error("unknown version " + .) end)
+            | join(" ")' versions.json)
+          matrix=$(jq -ce --arg versions "$versions" '
+            .versions as $all
+            | [$versions | split(" ")[] as $v
                 | [{arch: "amd64", runner: "ubuntu-24.04"}, {arch: "arm64", runner: "ubuntu-24.04-arm"}][]
-                  + {version: $m, preview: (.preview // false)})
+                  + {version: $v, preview: ($all[$v].preview // false)}]
             | {include: .}' versions.json)
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          {
+            echo "versions=$versions"
+            echo "matrix=$matrix"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -65,15 +83,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and test
+      - name: Build, test and scan
         # A preview failure is reported but does not block the other versions,
         # unless this run is meant to publish.
-        continue-on-error: ${{ matrix.preview && !inputs.publish }}
+        continue-on-error: ${{ matrix.preview && env.PUBLISH != 'true' }}
         run: scripts/build.sh "${{ matrix.version }}" "${{ matrix.arch }}"
       - name: Save the tested image
-        if: inputs.publish
+        if: env.PUBLISH == 'true'
         run: docker save "laravel-php-build:${{ matrix.version }}-${{ matrix.arch }}" | zstd -T0 -o image.tar.zst
-      - if: inputs.publish
+      - if: env.PUBLISH == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-${{ matrix.version }}-${{ matrix.arch }}
@@ -83,8 +101,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: build
-    if: inputs.publish && github.ref == 'refs/heads/master'
+    needs: [plan, build]
+    if: (github.event_name == 'schedule' || inputs.publish) && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     environment: docker-hub
     timeout-minutes: 120
@@ -92,6 +110,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Stop if master has changed since the build
+        # Approving an old run could otherwise put older PHP versions back.
+        run: |
+          [ "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/master | cut -f1)" = "$GITHUB_SHA" ] ||
+            { echo "::error::master has moved on. Start a new run instead."; exit 1; }
       - name: Log in to Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -103,25 +126,25 @@ jobs:
           path: images
       - name: Publish the tested images
         env:
-          VERSIONS: ${{ inputs.versions }}
+          VERSIONS: ${{ needs.plan.outputs.versions }}
         # One version at a time, so the runner does not fill its disk.
         run: |
-          for minor in $VERSIONS; do
+          for build in $VERSIONS; do
             for arch in amd64 arm64; do
-              zstd -dc "images/image-$minor-$arch/image.tar.zst" | docker load
+              zstd -dc "images/image-$build-$arch/image.tar.zst" | docker load
             done
-            scripts/publish.sh "$minor"
+            scripts/publish.sh "$build"
             docker image prune -af > /dev/null
           done
       - name: Show the release log
         if: always()
         run: |
-          for minor in $VERSIONS; do
-            log=release-log/$(jq -r --arg m "$minor" '.versions[$m].php' versions.json).txt
+          for build in $VERSIONS; do
+            log=release-log/$(jq -r --arg b "$build" '.versions[$b] | "\(.php)-\(.debian).txt"' versions.json)
             [ ! -f "$log" ] || { echo '```'; cat "$log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
         env:
-          VERSIONS: ${{ inputs.versions }}
+          VERSIONS: ${{ needs.plan.outputs.versions }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

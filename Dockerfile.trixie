@@ -1,0 +1,75 @@
+# PHP 8.3 and newer on Debian 13. Extensions are compiled in a first stage, so the final
+# image has no compiler and no development packages.
+# Use scripts/build.sh, which passes PHP_VERSION from versions.json.
+ARG PHP_VERSION
+FROM php:${PHP_VERSION}-fpm-trixie AS build
+
+COPY versions.json docker/install-extras.sh /usr/local/src/laravel-php/
+
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        $PHPIZE_DEPS \
+        libfreetype6-dev \
+        libgmp-dev \
+        libicu-dev \
+        libjpeg-dev \
+        libmagickwand-dev \
+        libmemcached-dev \
+        libonig-dev \
+        libpng-dev \
+        libpq-dev \
+        libsqlite3-dev \
+        libssl-dev \
+        libxml2-dev \
+        libzip-dev \
+        zlib1g-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+    docker-php-ext-install gd pcntl pdo_mysql pdo_pgsql mysqli exif zip intl soap gmp; \
+    # OPcache is part of PHP itself from 8.5.
+    if php -r 'exit(PHP_VERSION_ID < 80500 ? 0 : 1);'; then docker-php-ext-install opcache; fi; \
+    bash /usr/local/src/laravel-php/install-extras.sh extensions
+
+FROM php:${PHP_VERSION}-fpm-trixie
+
+COPY versions.json docker/install-extras.sh /usr/local/src/laravel-php/
+COPY --from=build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+
+RUN set -eu; \
+    apt-get update; \
+    apt-get upgrade -y; \
+    apt-get install -y --no-install-recommends \
+        curl \
+        gifsicle jpegoptim optipng pngquant \
+        git \
+        graphviz \
+        imagemagick \
+        libfreetype6 \
+        libgmp10 \
+        libicu76 \
+        libjpeg62-turbo \
+        libmagickcore-7.q16-10-extra \
+        libmagickwand-7.q16-10 \
+        libmemcached11t64 \
+        libmemcachedutil2t64 \
+        libonig5 \
+        libpng16-16t64 \
+        libpq5 \
+        libxml2 \
+        libzip5 \
+        postgresql-client \
+        unzip \
+        wget; \
+    # PHPIZE_DEPS names libc-dev, which apt does not match to the real package.
+    apt-get purge -y --auto-remove $PHPIZE_DEPS libc6-dev linux-libc-dev; \
+    bash /usr/local/src/laravel-php/install-extras.sh tools; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /tmp/*
+
+# Let any user run Composer
+RUN mkdir -p /.composer/ && chmod -R 777 /.composer/
+
+EXPOSE 9000
+
+CMD ["php-fpm"]

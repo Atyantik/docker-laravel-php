@@ -1,0 +1,6 @@
+[2026-12-18T07:28:57Z] publish atyantik/laravel-php 8.3.38 from 911968e
+[2026-12-18T07:28:59Z] previous 8.3-bookworm: sha256:ae98829f8dbe56b8a62b36fd09dc4ac1f6db5f2e059bce57c11a3599c0d2fcd5
+[2026-12-18T07:29:48Z] previous 8.3-bullseye: sha256:ae98829f8dbe56b8a62b36fd09dc4ac1f6db5f2e059bce57c11a3599c0d2fcd5
+[2026-12-18T07:30:01Z] published 8.3-bookworm: amd64 arm64 sha256:d9e16bc89fcb9fb9644b191efca8cffae2af40c9c9b1550856f201011d77da9b
+[2026-12-18T07:30:03Z] published 8.3-bullseye: amd64 arm64 sha256:d9e16bc89fcb9fb9644b191efca8cffae2af40c9c9b1550856f201011d77da9b
+[2026-12-18T07:30:05Z] published 8.3.38-bookworm: amd64 arm64 sha256:d9e16bc89fcb9fb9644b191efca8cffae2af40c9c9b1550856f201011d77da9b
